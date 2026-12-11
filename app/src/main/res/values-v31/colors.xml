@@ -1,6 +1,7 @@
 <resources>
-    <!-- Android 12+: follow the wallpaper (Material You) -->
-    <color name="widget_bg">@android:color/system_neutral1_50</color>
-    <color name="widget_text">@android:color/system_neutral1_900</color>
-    <color name="widget_text_dim">@android:color/system_neutral2_600</color>
+    <!-- Android 12+: tinted from the wallpaper (Material You), accent kept amber to match the icon -->
+    <color name="widget_bg">@android:color/system_accent1_100</color>
+    <color name="widget_text">@android:color/system_accent1_900</color>
+    <color name="widget_text_dim">@android:color/system_accent1_600</color>
+    <color name="widget_accent">#F59E0B</color>
 </resources>

@@ -6,6 +6,11 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Typeface;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -59,17 +64,40 @@ public class DotWidgetProvider extends AppWidgetProvider {
 
     static final String SEPARATOR = "     •     ";
 
-    /** The ticker line: every open task, joined, prefixed with ⚠ when the last refresh failed. */
-    static String tickerText(Context c, Store s) {
+    /**
+     * The ticker line: every open task, joined. The first (most important) task is bold,
+     * the bullets are amber, and a failed refresh adds an amber "⚠ 14:05" in front.
+     */
+    static CharSequence tickerText(Context c, Store s) {
         if (!s.configured()) return "Tap to set up dot";
-        List<String> tasks = s.tasks();
         String err = s.lastError();
         if (s.cachedBody() == null) return err.isEmpty() ? "Loading…" : "⚠ " + err;
 
-        String body = tasks.isEmpty() ? c.getString(R.string.all_clear) : String.join(SEPARATOR, tasks);
-        if (err.isEmpty()) return body;
-        String time = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(s.lastSuccessMs()));
-        return "⚠ " + time + SEPARATOR + body;
+        int accent = c.getColor(R.color.widget_accent);
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        if (!err.isEmpty()) {
+            String time = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(s.lastSuccessMs()));
+            append(sb, "⚠ " + time, new ForegroundColorSpan(accent), new StyleSpan(Typeface.BOLD));
+            append(sb, SEPARATOR, new ForegroundColorSpan(accent));
+        }
+
+        List<String> tasks = s.tasks();
+        if (tasks.isEmpty()) {
+            sb.append(c.getString(R.string.all_clear));
+            return sb;
+        }
+        for (int i = 0; i < tasks.size(); i++) {
+            if (i > 0) append(sb, SEPARATOR, new ForegroundColorSpan(accent));
+            if (i == 0) append(sb, tasks.get(i), new StyleSpan(Typeface.BOLD));
+            else sb.append(tasks.get(i));
+        }
+        return sb;
+    }
+
+    private static void append(SpannableStringBuilder sb, String text, Object... spans) {
+        int start = sb.length();
+        sb.append(text);
+        for (Object span : spans) sb.setSpan(span, start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     private static RemoteViews build(Context c, int widgetId, boolean refreshing) {
