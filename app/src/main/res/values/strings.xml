@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">dot</string>
+    <string name="widget_description">Your open tasks from dot</string>
+    <string name="refresh">Refresh</string>
+    <string name="all_clear">All clear ✓</string>
+    <string name="settings_title">dot widget</string>
+    <string name="label_url">Ticker URL</string>
+    <string name="label_token">Token</string>
+    <string name="label_open_url">Open URL (when you tap the widget)</string>
+    <string name="test">Test</string>
+    <string name="save">Save</string>
+    <string name="battery">Battery settings…</string>
+    <string name="battery_hint">Set dot to Unrestricted so the 15-minute refresh isn\'t held back.</string>
+</resources>

@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ie.turlyb.dotwidget'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'ie.turlyb.dotwidget'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// No dependencies: plain Android framework only (RemoteViews widget + JobScheduler),
+// same approach as fist-counter, to keep the build simple.
