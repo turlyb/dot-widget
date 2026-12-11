@@ -26,6 +26,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Invisible hop for widget taps: opens dot's URL (or settings until it's set up) -->
+        <activity
+            android:name=".OpenActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <receiver
             android:name=".DotWidgetProvider"
             android:exported="true">

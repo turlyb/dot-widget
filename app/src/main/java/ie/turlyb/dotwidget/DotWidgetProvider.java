@@ -107,16 +107,17 @@ public class DotWidgetProvider extends AppWidgetProvider {
         return v;
     }
 
-    private static Intent openTarget(Context c, Store s) {
-        if (s.configured() && !s.openUrl().isEmpty()) {
-            return new Intent(Intent.ACTION_VIEW, Uri.parse(s.openUrl()))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        }
-        return new Intent(c, SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    /**
+     * Every tap goes to OpenActivity (explicit, inside this app), which then opens dot's URL.
+     * Android 14 refuses a mutable PendingIntent wrapping an implicit intent (ACTION_VIEW + URL),
+     * and list-row templates have to be mutable, so the URL can't go in the PendingIntent itself.
+     */
+    private static Intent openTarget(Context c) {
+        return new Intent(c, OpenActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
     private static PendingIntent openIntent(Context c, Store s, int widgetId) {
-        return PendingIntent.getActivity(c, 1000 + widgetId, openTarget(c, s),
+        return PendingIntent.getActivity(c, 1000 + widgetId, openTarget(c),
                 immutable(PendingIntent.FLAG_UPDATE_CURRENT));
     }
 
@@ -124,7 +125,7 @@ public class DotWidgetProvider extends AppWidgetProvider {
     private static PendingIntent openTemplate(Context c, Store s, int widgetId) {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
-        return PendingIntent.getActivity(c, 2000 + widgetId, openTarget(c, s), flags);
+        return PendingIntent.getActivity(c, 2000 + widgetId, openTarget(c), flags);
     }
 
     private static int immutable(int flags) {
