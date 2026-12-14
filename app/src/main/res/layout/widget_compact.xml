@@ -16,25 +16,18 @@
         android:importantForAccessibility="no"
         android:src="@drawable/dot_mark" />
 
-    <!-- System marquee: scrolls right to left, forever, when the text is wider than the widget.
-         It only runs while the view is focused/selected, hence focusable + requestFocus. -->
-    <TextView
+    <!-- One task at a time: slides in from the right, holds, slides out to the left, loops.
+         Tasks are added as children from code. Flipping pauses while the widget isn't visible. -->
+    <ViewFlipper
         android:id="@+id/ticker"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:ellipsize="marquee"
-        android:fontFamily="sans-serif-medium"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
-        android:marqueeRepeatLimit="marquee_forever"
-        android:scrollHorizontally="true"
-        android:singleLine="true"
-        android:text="@string/preview_text"
-        android:textColor="@color/widget_text"
-        android:textSize="17sp">
-        <requestFocus />
-    </TextView>
+        android:autoStart="true"
+        android:flipInterval="3500"
+        android:inAnimation="@anim/ticker_in"
+        android:outAnimation="@anim/ticker_out"
+        android:measureAllChildren="false" />
 
     <ImageView
         android:id="@+id/refresh"
