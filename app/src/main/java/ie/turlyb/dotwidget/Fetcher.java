@@ -53,9 +53,16 @@ final class Fetcher {
         Store s = new Store(c);
         if (s.configured()) {
             Result r = fetch(s.url(), s.token());
-            if (r.ok) s.recordSuccess(r.body); else s.recordError(r.error);
+            if (r.ok) {
+                // Same list as before: keep the old success time so nothing looks changed.
+                if (r.body.equals(s.cachedBody()) && s.lastError().isEmpty()) return;
+                s.recordSuccess(r.body);
+            } else {
+                if (r.error.equals(s.lastError())) return; // same failure as last time
+                s.recordError(r.error);
+            }
         }
-        DotWidgetProvider.renderAll(c);
+        DotWidgetProvider.renderIfChanged(c);
     }
 
     private static String read(InputStream in) throws java.io.IOException {

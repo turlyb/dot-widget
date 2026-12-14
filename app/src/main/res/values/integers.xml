@@ -1,4 +1,4 @@
 <resources>
     <!-- Time for one widget-width of ticker to pass. Lower = faster scroll. -->
-    <integer name="conveyor_ms">3200</integer>
+    <integer name="conveyor_ms">6000</integer>
 </resources>

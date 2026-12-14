@@ -37,6 +37,21 @@ final class Store {
         p.edit().putString("error", error).commit();
     }
 
+    /** Flips each call: which of the two identical widget layouts to use next. */
+    boolean nextLayoutIsB() {
+        boolean b = !p.getBoolean("layout_b", false);
+        p.edit().putBoolean("layout_b", b).commit();
+        return b;
+    }
+
+    /** What the widget last drew, so a refresh with nothing new doesn't restart the ticker. */
+    String renderedSignature() { return p.getString("rendered", ""); }
+    void setRenderedSignature(String sig) { p.edit().putString("rendered", sig).commit(); }
+
+    String currentSignature() {
+        return url() + "\n" + cachedBody() + "\n" + lastError() + "\n" + lastSuccessMs();
+    }
+
     List<String> tasks() {
         return parse(cachedBody());
     }

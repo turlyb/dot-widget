@@ -40,8 +40,8 @@ public class DotWidgetProvider extends AppWidgetProvider {
     @Override
     public void onReceive(Context c, Intent intent) {
         if (ACTION_REFRESH.equals(intent.getAction())) {
-            // Refresh tapped: show it's happening, then fetch right away (not via the job queue).
-            renderAll(c, true);
+            // Refresh tapped: fetch right away (not via the job queue). No "refreshing" redraw:
+            // touching the widget mid-scroll is what scrambled the ticker.
             PendingResult pr = goAsync();
             Context app = c.getApplicationContext();
             new Thread(() -> {
@@ -57,21 +57,20 @@ public class DotWidgetProvider extends AppWidgetProvider {
         renderAll(c); // resized: re-cut the ticker pages to the new width
     }
 
-    static void renderAll(Context c) { renderAll(c, false); }
-
-    static void renderAll(Context c, boolean refreshing) {
+    /** Redraw every widget from scratch (alternating layouts forces a fresh inflate). */
+    static void renderAll(Context c) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(c);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(c, DotWidgetProvider.class));
-        for (int id : ids) {
-            if (refreshing) {
-                // Only dim ⟳; a full update would restart the ticker from the beginning.
-                RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-                v.setInt(R.id.refresh, "setImageAlpha", 90);
-                mgr.partiallyUpdateAppWidget(id, v);
-            } else {
-                mgr.updateAppWidget(id, build(c, mgr, id));
-            }
-        }
+        Store s = new Store(c);
+        int layout = s.nextLayoutIsB() ? R.layout.widget_b : R.layout.widget;
+        for (int id : ids) mgr.updateAppWidget(id, build(c, mgr, id, layout));
+        s.setRenderedSignature(s.currentSignature());
+    }
+
+    /** Redraw only if the tasks/status differ from what's on screen, so the ticker isn't restarted. */
+    static void renderIfChanged(Context c) {
+        Store s = new Store(c);
+        if (!s.currentSignature().equals(s.renderedSignature())) renderAll(c);
     }
 
     private static final int MAX_ITEMS = 20;
@@ -108,9 +107,9 @@ public class DotWidgetProvider extends AppWidgetProvider {
     // Horizontal space in widget.xml that isn't ticker: padding 18 + 8, refresh 36 + margin 4.
     private static final int NON_TICKER_DP = 66;
 
-    private static RemoteViews build(Context c, AppWidgetManager mgr, int widgetId) {
+    private static RemoteViews build(Context c, AppWidgetManager mgr, int widgetId, int layout) {
         Store s = new Store(c);
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         float density = c.getResources().getDisplayMetrics().density;
 
         // Width of the ticker area. The launcher reports widget size in dp (portrait width = MIN_WIDTH).
@@ -136,7 +135,6 @@ public class DotWidgetProvider extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.refresh,
                 PendingIntent.getBroadcast(c, 0, refresh, immutable(PendingIntent.FLAG_UPDATE_CURRENT)));
         v.setViewVisibility(R.id.refresh, s.configured() ? View.VISIBLE : View.GONE);
-        v.setInt(R.id.refresh, "setImageAlpha", 255);
         return v;
     }
 

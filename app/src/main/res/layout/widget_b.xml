@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Identical copy of widget.xml. Updates alternate between the two so the launcher always
+     inflates a fresh view instead of re-applying changes to the half-animated one. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="18dp"
+    android:paddingEnd="8dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/dot_mark" />
+
+            <TextView
+                android:id="@+id/label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="@string/next_up"
+                android:textColor="@color/widget_label"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Conveyor belt: the ticker is drawn as one long image, cut into widget-width pages,
+             and the pages slide through at constant speed with no pause between them.
+             flipInterval must equal the conveyor_in/out duration. -->
+        <ViewFlipper
+            android:id="@+id/ticker"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/ticker_height"
+            android:layout_marginTop="2dp"
+            android:autoStart="true"
+            android:flipInterval="@integer/conveyor_ms"
+            android:inAnimation="@anim/conveyor_in"
+            android:outAnimation="@anim/conveyor_out" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/refresh"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:contentDescription="@string/refresh"
+        android:padding="7dp"
+        android:src="@drawable/ic_refresh" />
+</LinearLayout>

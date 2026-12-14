@@ -69,7 +69,8 @@ final class Ticker {
 
         // Scrolls: content + separator + a little breathing room, rounded up to whole pages.
         float loopW = contentW + sepW + END_GAP_DP * dp;
-        int pageCount = Math.min(MAX_PAGES, (int) Math.ceil(loopW / pageW));
+        // At least 3 pages, so a page has fully slid out before its turn comes round again.
+        int pageCount = Math.max(3, Math.min(MAX_PAGES, (int) Math.ceil(loopW / pageW)));
         int stripW = pageCount * pageW;
 
         Bitmap strip = Bitmap.createBitmap(stripW, pageH, Bitmap.Config.ARGB_8888);
