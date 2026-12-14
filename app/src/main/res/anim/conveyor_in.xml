@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Duration must equal the ViewFlipper's flipInterval in widget.xml for a seamless conveyor. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="@integer/conveyor_ms"
+    android:fromXDelta="100%"
+    android:interpolator="@android:anim/linear_interpolator"
+    android:toXDelta="0" />

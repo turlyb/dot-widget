@@ -6,22 +6,15 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Typeface;
-import android.os.Build;
-import android.util.ArrayMap;
-import android.util.SizeF;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.StyleSpan;
+import android.graphics.Bitmap;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 
 import java.text.DateFormat;
-import java.util.Date;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 public class DotWidgetProvider extends AppWidgetProvider {
 
@@ -59,55 +52,50 @@ public class DotWidgetProvider extends AppWidgetProvider {
         super.onReceive(c, intent);
     }
 
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager mgr, int id, Bundle options) {
+        renderAll(c); // resized: re-cut the ticker pages to the new width
+    }
+
     static void renderAll(Context c) { renderAll(c, false); }
 
     static void renderAll(Context c, boolean refreshing) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(c);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(c, DotWidgetProvider.class));
-        for (int id : ids) mgr.updateAppWidget(id, build(c, id, refreshing));
+        for (int id : ids) {
+            if (refreshing) {
+                // Only dim ⟳; a full update would restart the ticker from the beginning.
+                RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
+                v.setInt(R.id.refresh, "setImageAlpha", 90);
+                mgr.partiallyUpdateAppWidget(id, v);
+            } else {
+                mgr.updateAppWidget(id, build(c, mgr, id));
+            }
+        }
     }
 
     private static final int MAX_ITEMS = 20;
 
-    /**
-     * What the ticker cycles through, one at a time. The first (most important) task is bold.
-     * In the compact layout (no label) a failed refresh adds an amber "⚠ 14:05" slide first.
-     */
-    static List<CharSequence> tickerItems(Context c, Store s, boolean statusItem) {
-        List<CharSequence> items = new ArrayList<>();
-        if (!s.configured()) { items.add("Tap to set up"); return items; }
-        String err = s.lastError();
-        if (s.cachedBody() == null) { items.add(err.isEmpty() ? "Loading…" : "⚠ " + err); return items; }
-
-        int accent = c.getColor(R.color.widget_accent);
-        if (statusItem && !err.isEmpty()) {
-            String time = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(s.lastSuccessMs()));
-            SpannableStringBuilder w = new SpannableStringBuilder();
-            append(w, "⚠ " + err + " · " + time, new ForegroundColorSpan(accent));
-            items.add(w);
+    /** What scrolls past: every open task (the first, most important, in bold). */
+    static List<Ticker.Item> tickerItems(Context c, Store s) {
+        int text = c.getColor(R.color.widget_text);
+        int dim = c.getColor(R.color.widget_text_dim);
+        List<Ticker.Item> items = new ArrayList<>();
+        if (!s.configured()) { items.add(new Ticker.Item("Tap to set up", false, text)); return items; }
+        if (s.cachedBody() == null) {
+            String err = s.lastError();
+            items.add(new Ticker.Item(err.isEmpty() ? "Loading…" : "Can't reach dot", false, dim));
+            return items;
         }
-
         List<String> tasks = s.tasks();
-        if (tasks.isEmpty()) { items.add(c.getString(R.string.all_clear)); return items; }
+        if (tasks.isEmpty()) { items.add(new Ticker.Item(c.getString(R.string.all_clear), false, text)); return items; }
         for (int i = 0; i < Math.min(MAX_ITEMS, tasks.size()); i++) {
-            if (i == 0) {
-                SpannableStringBuilder first = new SpannableStringBuilder();
-                append(first, tasks.get(0), new StyleSpan(Typeface.BOLD));
-                items.add(first);
-            } else {
-                items.add(tasks.get(i));
-            }
+            items.add(new Ticker.Item(tasks.get(i), i == 0, text));
         }
         return items;
     }
 
-    private static void append(SpannableStringBuilder sb, String text, Object... spans) {
-        int start = sb.length();
-        sb.append(text);
-        for (Object span : spans) sb.setSpan(span, start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-    }
-
-    /** Label above the ticker in the tall layout: "Next up", or what's wrong. */
+    /** Label above the ticker: "Next up", or what's wrong. */
     static String labelText(Context c, Store s) {
         if (!s.configured()) return c.getString(R.string.app_name);
         String err = s.lastError();
@@ -117,41 +105,38 @@ public class DotWidgetProvider extends AppWidgetProvider {
         return "⚠ " + err + " · last updated " + time;
     }
 
-    /**
-     * Android 12+: the launcher picks the layout that fits — label + big line when there's
-     * room (most 1-row cells), a single line when it's squashed. Older Android: the tall one.
-     */
-    private static RemoteViews build(Context c, int widgetId, boolean refreshing) {
+    // Horizontal space in widget.xml that isn't ticker: padding 18 + 8, refresh 36 + margin 4.
+    private static final int NON_TICKER_DP = 66;
+
+    private static RemoteViews build(Context c, AppWidgetManager mgr, int widgetId) {
         Store s = new Store(c);
-        RemoteViews tall = fill(c, s, widgetId, refreshing, new RemoteViews(c.getPackageName(), R.layout.widget), true);
-        if (Build.VERSION.SDK_INT < 31) return tall;
-        RemoteViews compact = fill(c, s, widgetId, refreshing, new RemoteViews(c.getPackageName(), R.layout.widget_compact), false);
-        Map<SizeF, RemoteViews> bySize = new ArrayMap<>();
-        bySize.put(new SizeF(110f, 40f), compact);
-        bySize.put(new SizeF(110f, 64f), tall);
-        return new RemoteViews(bySize);
-    }
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
+        float density = c.getResources().getDisplayMetrics().density;
 
-    private static RemoteViews fill(Context c, Store s, int widgetId, boolean refreshing, RemoteViews v, boolean tall) {
+        // Width of the ticker area. The launcher reports widget size in dp (portrait width = MIN_WIDTH).
+        // It's approximate on some launchers; the pages use fitXY, so they still tile seamlessly.
+        Bundle o = mgr.getAppWidgetOptions(widgetId);
+        int widgetDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        if (widgetDp <= 0) widgetDp = 250;
+        int pageW = Math.round(Math.max(80, widgetDp - NON_TICKER_DP) * density);
+        int pageH = c.getResources().getDimensionPixelSize(R.dimen.ticker_height);
+
         v.removeAllViews(R.id.ticker);
-        int itemLayout = tall ? R.layout.ticker_item : R.layout.ticker_item_compact;
-        for (CharSequence text : tickerItems(c, s, !tall)) {
-            RemoteViews item = new RemoteViews(c.getPackageName(), itemLayout);
-            item.setTextViewText(R.id.item, text);
-            v.addView(R.id.ticker, item);
+        for (Bitmap page : Ticker.pages(c, tickerItems(c, s), pageW, pageH)) {
+            RemoteViews pv = new RemoteViews(c.getPackageName(), R.layout.ticker_page);
+            pv.setImageViewBitmap(R.id.page, page);
+            v.addView(R.id.ticker, pv);
         }
-        if (tall) v.setTextViewText(R.id.label, labelText(c, s));
+        v.setTextViewText(R.id.label, labelText(c, s));
 
-        // Tapping the text (or anywhere but ⟳) opens dot, or settings until it's set up.
-        PendingIntent open = openIntent(c, s, widgetId);
-        v.setOnClickPendingIntent(R.id.root, open);
+        // Tapping anywhere but ⟳ opens dot, or settings until it's set up.
+        v.setOnClickPendingIntent(R.id.root, openIntent(c, s, widgetId));
 
         Intent refresh = new Intent(c, DotWidgetProvider.class).setAction(ACTION_REFRESH);
         v.setOnClickPendingIntent(R.id.refresh,
                 PendingIntent.getBroadcast(c, 0, refresh, immutable(PendingIntent.FLAG_UPDATE_CURRENT)));
         v.setViewVisibility(R.id.refresh, s.configured() ? View.VISIBLE : View.GONE);
-        // Dim the ⟳ while a manual refresh is running (the text stays put so the scroll isn't reset).
-        v.setInt(R.id.refresh, "setImageAlpha", refreshing ? 90 : 255);
+        v.setInt(R.id.refresh, "setImageAlpha", 255);
         return v;
     }
 
