@@ -1,6 +1,0 @@
-<resources>
-    <color name="widget_bg">@android:color/system_accent1_800</color>
-    <color name="widget_text">@android:color/system_accent1_50</color>
-    <color name="widget_text_dim">@android:color/system_accent1_200</color>
-    <color name="widget_accent">#F59E0B</color>
-</resources>

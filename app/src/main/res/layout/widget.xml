@@ -35,7 +35,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="@string/next_up"
-                android:textColor="@color/widget_text_dim"
+                android:textColor="@color/widget_label"
                 android:textSize="13sp" />
         </LinearLayout>
 

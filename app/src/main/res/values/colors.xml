@@ -1,6 +1,9 @@
 <resources>
-    <color name="widget_bg">#FFF6E8</color>
-    <color name="widget_text">#3B2A00</color>
-    <color name="widget_text_dim">#8A6A2E</color>
+    <!-- Dark glass: the same in light and dark mode -->
+    <color name="widget_bg">#D9161A22</color>        <!-- 85% near-black, wallpaper shows through a little -->
+    <color name="widget_border">#29FFFFFF</color>    <!-- faint white edge, the "glass" highlight -->
+    <color name="widget_text">#F4F4F5</color>
+    <color name="widget_text_dim">#9AA4B2</color>
+    <color name="widget_label">#EF9F27</color>
     <color name="widget_accent">#F59E0B</color>
 </resources>
