@@ -6,42 +6,66 @@
     android:background="@drawable/widget_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingEnd="6dp">
+    android:paddingStart="18dp"
+    android:paddingEnd="8dp">
 
-    <ImageView
-        android:layout_width="10dp"
-        android:layout_height="10dp"
-        android:layout_marginEnd="10dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/dot_mark" />
-
-    <!-- System marquee: scrolls right to left, forever, when the text is wider than the widget.
-         It only runs while the view is focused/selected, hence focusable + requestFocus. -->
-    <TextView
-        android:id="@+id/ticker"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:ellipsize="marquee"
-        android:fontFamily="sans-serif-medium"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
-        android:marqueeRepeatLimit="marquee_forever"
-        android:scrollHorizontally="true"
-        android:singleLine="true"
-        android:text="@string/preview_text"
-        android:textColor="@color/widget_text"
-        android:textSize="15sp">
-        <requestFocus />
-    </TextView>
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/dot_mark" />
+
+            <TextView
+                android:id="@+id/label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="@string/next_up"
+                android:textColor="@color/widget_text_dim"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- System marquee: scrolls right to left, forever, when the text is wider than the widget.
+             It only runs while the view is focused/selected, hence focusable + requestFocus. -->
+        <TextView
+            android:id="@+id/ticker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="marquee"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:fontFamily="sans-serif-medium"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:scrollHorizontally="true"
+            android:singleLine="true"
+            android:text="@string/preview_text"
+            android:textColor="@color/widget_text"
+            android:textSize="22sp">
+            <requestFocus />
+        </TextView>
+    </LinearLayout>
 
     <ImageView
         android:id="@+id/refresh"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
         android:layout_marginStart="4dp"
         android:contentDescription="@string/refresh"
-        android:padding="6dp"
+        android:padding="7dp"
         android:src="@drawable/ic_refresh" />
 </LinearLayout>

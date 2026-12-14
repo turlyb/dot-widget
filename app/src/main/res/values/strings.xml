@@ -3,6 +3,7 @@
     <string name="widget_description">Your open tasks from dot</string>
     <string name="refresh">Refresh</string>
     <string name="all_clear">All clear ✓</string>
+    <string name="next_up">Next up</string>
     <string name="preview_text">Your open tasks from dot scroll here</string>
     <string name="settings_title">dot widget</string>
     <string name="label_url">Ticker URL</string>

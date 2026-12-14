@@ -7,6 +7,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.os.Build;
+import android.util.ArrayMap;
+import android.util.SizeF;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -17,6 +20,7 @@ import android.widget.RemoteViews;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 public class DotWidgetProvider extends AppWidgetProvider {
 
@@ -68,14 +72,14 @@ public class DotWidgetProvider extends AppWidgetProvider {
      * The ticker line: every open task, joined. The first (most important) task is bold,
      * the bullets are amber, and a failed refresh adds an amber "⚠ 14:05" in front.
      */
-    static CharSequence tickerText(Context c, Store s) {
-        if (!s.configured()) return "Tap to set up dot";
+    static CharSequence tickerText(Context c, Store s, boolean statusPrefix) {
+        if (!s.configured()) return "Tap to set up";
         String err = s.lastError();
         if (s.cachedBody() == null) return err.isEmpty() ? "Loading…" : "⚠ " + err;
 
         int accent = c.getColor(R.color.widget_accent);
         SpannableStringBuilder sb = new SpannableStringBuilder();
-        if (!err.isEmpty()) {
+        if (statusPrefix && !err.isEmpty()) {
             String time = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(s.lastSuccessMs()));
             append(sb, "⚠ " + time, new ForegroundColorSpan(accent), new StyleSpan(Typeface.BOLD));
             append(sb, SEPARATOR, new ForegroundColorSpan(accent));
@@ -100,10 +104,34 @@ public class DotWidgetProvider extends AppWidgetProvider {
         for (Object span : spans) sb.setSpan(span, start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
+    /** Label above the ticker in the tall layout: "Next up", or what's wrong. */
+    static String labelText(Context c, Store s) {
+        if (!s.configured()) return c.getString(R.string.app_name);
+        String err = s.lastError();
+        if (err.isEmpty()) return c.getString(R.string.next_up);
+        if (s.lastSuccessMs() == 0) return "⚠ " + err;
+        String time = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(s.lastSuccessMs()));
+        return "⚠ " + err + " · last updated " + time;
+    }
+
+    /**
+     * Android 12+: the launcher picks the layout that fits — label + big line when there's
+     * room (most 1-row cells), a single line when it's squashed. Older Android: the tall one.
+     */
     private static RemoteViews build(Context c, int widgetId, boolean refreshing) {
         Store s = new Store(c);
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        v.setTextViewText(R.id.ticker, tickerText(c, s));
+        RemoteViews tall = fill(c, s, widgetId, refreshing, new RemoteViews(c.getPackageName(), R.layout.widget), true);
+        if (Build.VERSION.SDK_INT < 31) return tall;
+        RemoteViews compact = fill(c, s, widgetId, refreshing, new RemoteViews(c.getPackageName(), R.layout.widget_compact), false);
+        Map<SizeF, RemoteViews> bySize = new ArrayMap<>();
+        bySize.put(new SizeF(110f, 40f), compact);
+        bySize.put(new SizeF(110f, 64f), tall);
+        return new RemoteViews(bySize);
+    }
+
+    private static RemoteViews fill(Context c, Store s, int widgetId, boolean refreshing, RemoteViews v, boolean tall) {
+        v.setTextViewText(R.id.ticker, tickerText(c, s, !tall));
+        if (tall) v.setTextViewText(R.id.label, labelText(c, s));
 
         // Tapping the text (or anywhere but ⟳) opens dot, or settings until it's set up.
         PendingIntent open = openIntent(c, s, widgetId);
