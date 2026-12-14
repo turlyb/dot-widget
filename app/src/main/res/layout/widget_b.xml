@@ -41,18 +41,17 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Conveyor belt: the ticker is drawn as one long image, cut into widget-width pages,
-             and the pages slide through at constant speed with no pause between them.
-             flipInterval must equal the conveyor_in/out duration. -->
+        <!-- One task at a time: the next rolls up from the bottom and pushes the current one
+             off the top, then holds. Tasks are added as children from code. -->
         <ViewFlipper
             android:id="@+id/ticker"
             android:layout_width="match_parent"
             android:layout_height="@dimen/ticker_height"
             android:layout_marginTop="2dp"
             android:autoStart="true"
-            android:flipInterval="@integer/conveyor_ms"
-            android:inAnimation="@anim/conveyor_in"
-            android:outAnimation="@anim/conveyor_out" />
+            android:flipInterval="@integer/hold_ms"
+            android:inAnimation="@anim/roll_in"
+            android:outAnimation="@anim/roll_out" />
     </LinearLayout>
 
     <ImageView

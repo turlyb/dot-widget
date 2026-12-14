@@ -6,8 +6,10 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.os.Bundle;
+import android.graphics.Typeface;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -52,11 +54,6 @@ public class DotWidgetProvider extends AppWidgetProvider {
         super.onReceive(c, intent);
     }
 
-    @Override
-    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager mgr, int id, Bundle options) {
-        renderAll(c); // resized: re-cut the ticker pages to the new width
-    }
-
     /** Redraw every widget from scratch (alternating layouts forces a fresh inflate). */
     static void renderAll(Context c) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(c);
@@ -75,21 +72,24 @@ public class DotWidgetProvider extends AppWidgetProvider {
 
     private static final int MAX_ITEMS = 20;
 
-    /** What scrolls past: every open task (the first, most important, in bold). */
-    static List<Ticker.Item> tickerItems(Context c, Store s) {
-        int text = c.getColor(R.color.widget_text);
-        int dim = c.getColor(R.color.widget_text_dim);
-        List<Ticker.Item> items = new ArrayList<>();
-        if (!s.configured()) { items.add(new Ticker.Item("Tap to set up", false, text)); return items; }
+    /** What rolls past, one at a time: every open task (the first, most important, in bold). */
+    static List<CharSequence> tickerItems(Context c, Store s) {
+        List<CharSequence> items = new ArrayList<>();
+        if (!s.configured()) { items.add("Tap to set up"); return items; }
         if (s.cachedBody() == null) {
-            String err = s.lastError();
-            items.add(new Ticker.Item(err.isEmpty() ? "Loading…" : "Can't reach dot", false, dim));
+            items.add(s.lastError().isEmpty() ? "Loading…" : "Can't reach dot");
             return items;
         }
         List<String> tasks = s.tasks();
-        if (tasks.isEmpty()) { items.add(new Ticker.Item(c.getString(R.string.all_clear), false, text)); return items; }
+        if (tasks.isEmpty()) { items.add(c.getString(R.string.all_clear)); return items; }
         for (int i = 0; i < Math.min(MAX_ITEMS, tasks.size()); i++) {
-            items.add(new Ticker.Item(tasks.get(i), i == 0, text));
+            if (i == 0) {
+                SpannableString first = new SpannableString(tasks.get(0));
+                first.setSpan(new StyleSpan(Typeface.BOLD), 0, first.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                items.add(first);
+            } else {
+                items.add(tasks.get(i));
+            }
         }
         return items;
     }
@@ -104,27 +104,15 @@ public class DotWidgetProvider extends AppWidgetProvider {
         return "⚠ " + err + " · last updated " + time;
     }
 
-    // Horizontal space in widget.xml that isn't ticker: padding 18 + 8, refresh 36 + margin 4.
-    private static final int NON_TICKER_DP = 66;
-
     private static RemoteViews build(Context c, AppWidgetManager mgr, int widgetId, int layout) {
         Store s = new Store(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
-        float density = c.getResources().getDisplayMetrics().density;
-
-        // Width of the ticker area. The launcher reports widget size in dp (portrait width = MIN_WIDTH).
-        // It's approximate on some launchers; the pages use fitXY, so they still tile seamlessly.
-        Bundle o = mgr.getAppWidgetOptions(widgetId);
-        int widgetDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
-        if (widgetDp <= 0) widgetDp = 250;
-        int pageW = Math.round(Math.max(80, widgetDp - NON_TICKER_DP) * density);
-        int pageH = c.getResources().getDimensionPixelSize(R.dimen.ticker_height);
 
         v.removeAllViews(R.id.ticker);
-        for (Bitmap page : Ticker.pages(c, tickerItems(c, s), pageW, pageH)) {
-            RemoteViews pv = new RemoteViews(c.getPackageName(), R.layout.ticker_page);
-            pv.setImageViewBitmap(R.id.page, page);
-            v.addView(R.id.ticker, pv);
+        for (CharSequence text : tickerItems(c, s)) {
+            RemoteViews item = new RemoteViews(c.getPackageName(), R.layout.ticker_item);
+            item.setTextViewText(R.id.item, text);
+            v.addView(R.id.ticker, item);
         }
         v.setTextViewText(R.id.label, labelText(c, s));
 

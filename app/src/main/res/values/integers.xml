@@ -1,4 +1,6 @@
 <resources>
-    <!-- Time for one widget-width of ticker to pass. Lower = faster scroll. -->
-    <integer name="conveyor_ms">6000</integer>
+    <!-- How long each task stays before the next one rolls up -->
+    <integer name="hold_ms">4000</integer>
+    <!-- How long the roll-up itself takes -->
+    <integer name="roll_ms">450</integer>
 </resources>

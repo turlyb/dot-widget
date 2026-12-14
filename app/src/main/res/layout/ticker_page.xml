@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- One widget-width slice of the pre-rendered ticker strip. fitXY so slices always tile exactly. -->
-<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/page"
-    android:layout_width="match_parent"
-    android:layout_height="@dimen/ticker_height"
-    android:importantForAccessibility="no"
-    android:scaleType="fitXY" />

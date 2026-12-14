@@ -18,7 +18,8 @@ Opening the **dot** app icon later brings the same settings screen back.
 - Every 15 minutes in the background (Android's minimum), when there's a network connection.
 - Straight away when you tap ⟳, save settings, or place the widget.
 - The last good list is cached, so after a reboot or a failed fetch the widget still shows it, prefixed with ⚠ and the time of the last good update.
-- How the scroll works: widgets can't animate freely, so the ticker is drawn as one long image, cut into widget-width pages, and a ViewFlipper slides the pages through at constant speed with no pause ("conveyor belt"). Speed: `conveyor_ms` in `res/values/integers.xml` (time for one widget-width to pass). It pauses while the widget isn't on screen.
+- One task at a time: each holds for `hold_ms` (4 s), then the next rolls up from the bottom and pushes it off the top (`roll_ms`, 0.45 s), looping. Both are in `res/values/integers.xml`. It pauses while the widget isn't on screen.
+- A continuous horizontal ticker was tried (system marquee; then a "conveyor" of pre-rendered pages) but launchers don't animate widgets reliably enough for it.
 
 ## Endpoint contract
 `GET <url>` with `Authorization: Bearer <token>` → `200 text/plain`, one open task per line; an empty body means nothing is open. `401`/`403` shows "Bad token".
@@ -26,7 +27,6 @@ Opening the **dot** app icon later brings the same settings screen back.
 ## Code
 Plain Java, Android framework only, no dependencies (same approach as fist-counter):
 - `DotWidgetProvider` builds the widget (RemoteViews + ViewFlipper) and handles the ⟳ tap
-- `Ticker` draws the ticker strip and cuts it into pages
 - `OpenActivity` is the invisible hop that opens dot's URL when the widget is tapped
 - `RefreshJobService` runs the 15-minute background job (JobScheduler)
 - `Fetcher` makes the HTTP call; `Store` keeps the settings and the cached list
