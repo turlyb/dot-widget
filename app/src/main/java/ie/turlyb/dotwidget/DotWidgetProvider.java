@@ -6,10 +6,6 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Typeface;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -72,7 +68,7 @@ public class DotWidgetProvider extends AppWidgetProvider {
 
     private static final int MAX_ITEMS = 20;
 
-    /** What rolls past, one at a time: every open task (the first, most important, in bold). */
+    /** What rolls past, one at a time: every open task. */
     static List<CharSequence> tickerItems(Context c, Store s) {
         List<CharSequence> items = new ArrayList<>();
         if (!s.configured()) { items.add("Tap to set up"); return items; }
@@ -83,13 +79,7 @@ public class DotWidgetProvider extends AppWidgetProvider {
         List<String> tasks = s.tasks();
         if (tasks.isEmpty()) { items.add(c.getString(R.string.all_clear)); return items; }
         for (int i = 0; i < Math.min(MAX_ITEMS, tasks.size()); i++) {
-            if (i == 0) {
-                SpannableString first = new SpannableString(tasks.get(0));
-                first.setSpan(new StyleSpan(Typeface.BOLD), 0, first.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                items.add(first);
-            } else {
-                items.add(tasks.get(i));
-            }
+            items.add(tasks.get(i));
         }
         return items;
     }
